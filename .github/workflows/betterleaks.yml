@@ -5,6 +5,11 @@
 # `security-events: write`. betterleaks reads `.betterleaks.toml` and
 # `.betterleaksignore` from the repository root. Pull requests from forks get a
 # read-only token: they are scanned, but their findings are not uploaded.
+#
+# A pull request is scanned and reported at its head commit, as CodeQL does, not
+# at the merge commit GitHub creates for it: GitHub recreates that commit, even
+# with neither side changed, and a ruleset's code scanning rule then waits for
+# betterleaks results on the new one, which never come.
 
 name: Secret Scanning (betterleaks)
 
@@ -30,6 +35,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -64,3 +70,5 @@ jobs:
         with:
           sarif_file: betterleaks.sarif
           category: betterleaks
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+          sha: ${{ github.event.pull_request.head.sha || github.sha }}
